@@ -1,0 +1,89 @@
+---
+// A win that takes over the screen: a solid colour field sweeps up from the bottom, then a huge word,
+// a points sticker that pops on a spring, the prize line and the next actions rise in one after another.
+// Here it covers its box; on a page, make .takeover position: fixed. Placeholder words: swap in your own.
+---
+<div class="tk-demo">
+  <div class="tk-base">
+    <p class="tk-line">One move left. Make it count.</p>
+    <button type="button" class="tk-pill tk-go" data-go>Play the winning move</button>
+  </div>
+  <section class="takeover" data-takeover hidden tabindex="-1" aria-label="You won">
+    <div class="tk-field">
+      <span class="tk-sticker">+120 points</span>
+      <h3 class="tk-word">Cracked</h3>
+      <p class="tk-prize">The code was BLUE-HERON-42</p>
+      <div class="tk-actions">
+        <button type="button" class="tk-pill tk-dark" data-close>Next level</button>
+        <button type="button" class="tk-pill tk-ghost" data-close>Back</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  .tk-demo {
+    --bg: #2b1055; --ink: #f3eaff; --accent: #c6f432; --accent-ink: #1c0a3a; --pink: #ff4fa3;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: absolute; inset: 0; overflow: hidden; container-type: size;
+    background: var(--bg); color: var(--ink); font: 500 16px/1.4 system-ui, sans-serif;
+  }
+  .tk-base { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; }
+  .tk-line { margin: 0; font-size: clamp(18px, 4.5cqi, 28px); font-weight: 800; letter-spacing: -0.02em; }
+  .tk-pill {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px;
+    font: 700 15px/1 system-ui, sans-serif; cursor: pointer;
+    transition: transform 160ms var(--ease-out), background-color 160ms ease;
+  }
+  .tk-pill:active { transform: scale(0.96); }
+  .tk-pill:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+  .tk-go { background: var(--accent); color: var(--accent-ink); }
+  .tk-go:hover { background: #d4fb5c; }
+  .tk-dark { background: var(--accent-ink); color: var(--accent); }
+  .tk-dark:hover { background: #2e1458; }
+  .tk-ghost { background: transparent; color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent-ink); }
+  .tk-ghost:hover { background: rgb(28 10 58 / 0.08); }
+
+  .takeover { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+  .takeover:focus { outline: none; }
+  .tk-field {
+    height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: clamp(10px, 3cqh, 22px);
+    padding: clamp(18px, 5cqi, 40px); background: var(--accent); color: var(--accent-ink);
+    animation: tk-sweep 520ms var(--ease-out) both;
+  }
+  .tk-sticker {
+    padding: 8px 16px; border-radius: 999px; background: var(--pink); color: var(--accent-ink);
+    font: 800 clamp(12px, 2.4cqi, 16px)/1 system-ui, sans-serif; letter-spacing: 0.02em;
+    animation: tk-pop 480ms var(--ease-spring) 520ms both;
+  }
+  .tk-word { margin: 0; font: 900 clamp(48px, 21cqi, 220px)/0.8 system-ui, sans-serif; letter-spacing: -0.05em; animation: tk-rise 520ms var(--ease-out) 260ms both; }
+  .tk-prize { margin: 0; font-size: clamp(16px, 3.4cqi, 26px); font-weight: 800; letter-spacing: -0.02em; animation: tk-rise 520ms var(--ease-out) 360ms both; }
+  .tk-actions { display: flex; flex-wrap: wrap; gap: 10px; animation: tk-rise 520ms var(--ease-out) 440ms both; }
+  @container (max-height: 300px) { .tk-actions { display: none; } }
+
+  @keyframes tk-sweep { from { transform: translateY(100%); } }
+  @keyframes tk-rise { from { opacity: 0; transform: translateY(32px); } }
+  @keyframes tk-pop { from { opacity: 0; transform: scale(0.4); } }
+  @media (prefers-reduced-motion: reduce) {
+    .tk-field, .tk-word, .tk-prize, .tk-actions, .tk-sticker { animation: tk-fade 200ms ease both; }
+    @keyframes tk-fade { from { opacity: 0; } }
+  }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  document.querySelectorAll<HTMLElement>('.tk-demo').forEach((root) => {
+    const layer = root.querySelector<HTMLElement>('[data-takeover]')!;
+    const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+    const open = (focus: boolean) => { layer.hidden = false; if (focus) layer.focus({ preventScroll: true }); };
+    const close = (focus: boolean) => { layer.hidden = true; if (focus) go.focus({ preventScroll: true }); };
+    go.addEventListener('click', () => open(true));
+    root.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => close(true)));
+    layer.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
+    if (!playsItself(root)) return;
+    // In a grid card: win, hold, reset, wait, win again.
+    let timer = 0;
+    const loop = () => { open(false); timer = window.setTimeout(() => { close(false); timer = window.setTimeout(loop, 1600); }, 3200); };
+    whenFree(root, (free) => { clearTimeout(timer); if (free) timer = window.setTimeout(loop, 700); else close(false); });
+  });
+</script>

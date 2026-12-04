@@ -1,0 +1,87 @@
+---
+// A score as a ring of even pieces, one per check, with the grade in the middle. The filled part of each piece
+// is the points kept; grey is points lost. Pieces fade in one after another; hover or tab to a piece and the
+// line under the ring names it. Placeholder checks: swap in your own.
+const parts = [
+  { name: 'Script rules', kept: 1, detail: 'all 20 points kept' },
+  { name: 'Secure only', kept: 1, detail: 'all 15 points kept' },
+  { name: 'No framing', kept: 0.6, detail: '6 of 10 points kept' },
+  { name: 'Type sniffing', kept: 1, detail: 'all 10 points kept' },
+  { name: 'Referrer', kept: 0.5, detail: '5 of 10 points kept' },
+  { name: 'Permissions', kept: 0, detail: 'no points: not set' },
+  { name: 'Opener policy', kept: 1, detail: 'all 5 points kept' },
+  { name: 'Resource policy', kept: 0, detail: 'no points: not set' },
+  { name: 'Version leaks', kept: 1, detail: 'all 5 points kept' },
+  { name: 'Cookies', kept: 0.8, detail: '4 of 5 points kept' },
+  { name: 'Embedder policy', kept: 0.4, detail: '2 of 5 points kept' },
+  { name: 'Cache rules', kept: 1, detail: 'all 5 points kept' },
+];
+const n = parts.length, r = 50, c = 2 * Math.PI * r, gap = n > 6 ? 3 : 4;
+const seg = (c * (360 / n - gap)) / 360;
+const start = (i: number) => -90 + (i * 360) / n + gap / 2;
+const hint = 'Hover a piece to see what it checks.';
+---
+<div class="sr-demo">
+  <div class="sr-wrap">
+    <svg class="sr-ring" viewBox="0 0 120 120">
+      {parts.map((p, i) => (
+        <g class="seg" tabindex="0" role="img" aria-label={`${p.name}: ${p.detail}`} data-say={`${p.name}: ${p.detail}`} style={`--i:${i}`}>
+          <circle class="track" cx="60" cy="60" r={r} stroke-dasharray={`${seg} ${c}`} transform={`rotate(${start(i)} 60 60)`} />
+          {p.kept > 0.01 && <circle class="fill" cx="60" cy="60" r={r} stroke-dasharray={`${seg * p.kept} ${c}`} transform={`rotate(${start(i)} 60 60)`} />}
+        </g>
+      ))}
+      <text class="letter" x="60" y="60" text-anchor="middle" dominant-baseline="central" aria-label="Grade B">B</text>
+    </svg>
+    <p class="sr-label" aria-live="polite" data-hint={hint}>{hint}</p>
+  </div>
+</div>
+
+<style>
+  .sr-demo {
+    --accent: #5fe3ef; --accent-hover: #8debf4; --violet: #8b6cf0; --ink: #eef0f2;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; container-type: size;
+    color: var(--ink); font: 400 16px/1.4 system-ui, sans-serif;
+  }
+  .sr-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sr-ring { width: min(240px, 62cqh, 70cqi); height: auto; overflow: visible; }
+  .sr-ring circle { fill: none; stroke-width: 10; }
+  .track { stroke: rgb(255 255 255 / 0.16); transition: stroke 160ms ease; }
+  .fill { stroke: var(--accent); transition: stroke 160ms ease; }
+  .seg { outline: none; cursor: default; }
+  .seg:hover .track, .seg:focus-visible .track, .seg.lit .track { stroke: rgb(255 255 255 / 0.32); }
+  .seg:hover .fill, .seg:focus-visible .fill, .seg.lit .fill { stroke: var(--accent-hover); }
+  .seg:focus-visible .track { stroke: var(--violet); }
+  .seg.in { animation: sr-in 700ms var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes sr-in { from { opacity: 0; } }
+  .letter { font: 500 52px system-ui, sans-serif; letter-spacing: -0.05em; fill: var(--ink); }
+  .sr-label { margin: 0; min-height: 2.8em; max-width: 26ch; text-align: center; font-size: 15px; color: #b3b9c1; }
+  @media (prefers-reduced-motion: reduce) { .seg.in { animation: none; } }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  document.querySelectorAll<HTMLElement>('.sr-demo').forEach((root) => {
+    const segs = [...root.querySelectorAll<SVGGElement>('.seg')];
+    const label = root.querySelector<HTMLElement>('.sr-label')!;
+    const say = (t?: string) => (label.textContent = t ?? label.dataset.hint ?? '');
+    segs.forEach((g) => {
+      const on = () => say(g.dataset.say), off = () => say();
+      g.addEventListener('pointerenter', on); g.addEventListener('focus', on);
+      g.addEventListener('pointerleave', off); g.addEventListener('blur', off);
+    });
+    // Fade the pieces in the first time the ring comes into view.
+    const replay = () => { segs.forEach((g) => g.classList.remove('in')); void root.offsetWidth; segs.forEach((g) => g.classList.add('in')); };
+    new IntersectionObserver(([e], io) => { if (e?.isIntersecting) { replay(); io.disconnect(); } }).observe(root);
+    if (!playsItself(root)) return;
+    // In a grid card: walk the pieces one by one, naming each, then replay the fade.
+    let timer = 0, k = 0;
+    const step = () => {
+      if (k === segs.length) { say(); k = 0; segs.forEach((g) => g.classList.remove('lit')); timer = window.setTimeout(() => { replay(); timer = window.setTimeout(step, 1500); }, 900); return; }
+      say(segs[k]!.dataset.say);
+      segs.forEach((g, j) => g.classList.toggle('lit', j === k));
+      k++; timer = window.setTimeout(step, 1100);
+    };
+    whenFree(root, (free) => { clearTimeout(timer); if (free) timer = window.setTimeout(step, 1200); else { say(); segs.forEach((g) => g.classList.remove('lit')); } });
+  });
+</script>
