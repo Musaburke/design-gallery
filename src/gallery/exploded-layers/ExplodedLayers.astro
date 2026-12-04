@@ -1,0 +1,139 @@
+---
+// One thing taken apart into its layers: isometric sheets stacked with drop lines, each named on a leader line
+// at the left, the innermost one solid. They float apart as the drawing comes into view. Point at a layer, tap it
+// or tab to it and it lifts while the rest step back, and the caption says what it carries.
+// Placeholder layers: swap in your own.
+const layers = [
+  { name: 'Local link', sub: 'to your router', on: 'to your router', tone: '#8a8073', note: 'Gets the message across the room to your router. Replaced at every stop.' },
+  { name: 'Address', sub: 'where it is going', on: 'to 203.0.113.10', tone: '#8a8073', note: 'The number of the computer it is going to, like the address on an envelope.' },
+  { name: 'Connection', sub: 'which door', on: 'port 443', tone: '#98c9a4', note: 'Which door on that computer, and the order the pieces go back in.' },
+  { name: 'Lock', sub: 'the secret code', on: 'example.com', tone: '#8fb4e3', note: 'Scrambles everything inside. Only the site name shows on the outside.' },
+  { name: 'The message', sub: 'what you asked for', on: 'Page please', tone: '#e5a47c', note: 'What you actually asked for, sealed inside every layer below it.' },
+];
+const n = layers.length, W = 640, H = 560, cx = 400, base = 470, gap = Math.min(96, 330 / (n - 1));
+const pc = (x: number, of: number) => `${((x / of) * 100).toFixed(2)}%`;
+const plies = layers.map((l, i) => {
+  const a = 176 - i * (100 / (n - 1)), b = a * 0.44, cy = base - i * gap, ly = cy - 6;
+  return { ...l, i, a, b, cy, ly, last: i === n - 1, pts: `${cx - a},${cy} ${cx},${cy - b} ${cx + a},${cy} ${cx},${cy + b}` };
+});
+const hint = 'Point at a layer, or tap it, to see what it carries.';
+---
+<div class="xl-demo">
+  <figure class="xl">
+    <div class="xl-art" role="group" aria-label={`A message taken apart into its ${n} layers: ${layers.map((l) => l.name).join(', ')}.`} style={`aspect-ratio: ${W} / ${H}`}>
+      {plies.map((p) => (
+        <div class="ply" data-i={p.i} style={`--tone-c:${p.tone}`}>
+          <svg class="ply-in" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={`--i:${p.i}`}>
+            <line class="proj" x1={cx - p.a} y1={p.cy} x2={cx - p.a} y2={p.cy + 120} />
+            <line class="proj" x1={cx + p.a} y1={p.cy} x2={cx + p.a} y2={p.cy + 120} />
+            <line class="proj" x1={cx} y1={p.cy + p.b} x2={cx} y2={p.cy + p.b + 120} />
+            <polygon class:list={['sheet', { core: p.last }]} points={p.pts} />
+            <polyline class="edge" points={`${cx - p.a},${p.cy} ${cx},${p.cy + p.b} ${cx + p.a},${p.cy}`} />
+            <text class={p.last ? 'core-text' : 'sheet-text'} x={cx} y={p.cy + 5}>{p.on}</text>
+            <line class="lead" x1="190" y1={p.ly} x2={cx - p.a - 10} y2={p.cy} />
+            <text class="ply-name" x="0" y={p.ly - 10}>{p.name}</text>
+            <text class="ply-sub" x="0" y={p.ly + 12}>{p.sub}</text>
+          </svg>
+          <button type="button" class="ply-hit" data-i={p.i} data-note={p.note} aria-label={p.name}
+            style={`left:${pc(cx - p.a, W)};top:${pc(p.cy - p.b, H)};width:${pc(2 * p.a, W)};height:${pc(2 * p.b, H)}`}></button>
+          <span class="ply-hit ply-hit-label" data-i={p.i} aria-hidden="true" style={`left:0;top:${pc(p.ly - 32, H)};width:${pc(200, W)};height:${pc(50, H)}`}></span>
+        </div>
+      ))}
+    </div>
+    <figcaption class="xl-cap" aria-live="polite" data-hint={hint}><span class="hint">{hint}</span></figcaption>
+  </figure>
+</div>
+
+<style>
+  .xl-demo {
+    --ink: #2b2622; --muted: #3f3933; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 12px 16px; container-type: size;
+    color: var(--ink); font: 500 15px/1.4 system-ui, sans-serif;
+  }
+  .xl { margin: 0; width: min(100%, calc((100cqh - 4.5em) * 640 / 768)); }
+  /* Room above the drawing for the layers to spread into (4 gaps of 52 units). */
+  .xl-art { position: relative; width: 100%; margin-top: calc(208 / 640 * 100%); }
+  .ply { position: absolute; inset: 0; pointer-events: none; }
+  .ply-in {
+    display: block; width: 100%; height: 100%; overflow: visible; translate: 0 0;
+    animation: bob 8s ease-in-out infinite; animation-delay: calc(var(--i) * -1.6s);
+    transition: translate 420ms var(--ease-out), opacity 300ms ease;
+  }
+  @keyframes bob { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -4px, 0); } }
+  .sheet { fill: rgb(232 226 215 / 0.62); stroke: rgb(43 38 34 / 0.5); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .sheet.core { fill: var(--tone-c); stroke: none; }
+  .edge { fill: none; stroke: var(--tone-c); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+  .proj { stroke: rgb(43 38 34 / 0.2); stroke-width: 1; stroke-dasharray: 2 5; }
+  .lead { stroke: rgb(43 38 34 / 0.4); stroke-width: 1; }
+  .ply-name { font: 700 18px system-ui, sans-serif; letter-spacing: -0.02em; fill: var(--ink); }
+  .ply-sub { font: 500 13.5px system-ui, sans-serif; fill: var(--muted); }
+  .core-text { font: 700 15px system-ui, sans-serif; text-anchor: middle; fill: var(--ink); }
+  .sheet-text { font: 600 14px system-ui, sans-serif; text-anchor: middle; fill: var(--muted); letter-spacing: -0.01em; }
+  .ply-hit { position: absolute; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+  button.ply-hit { clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); }
+  button.ply-hit:focus-visible { outline: none; }
+  .xl-art.has-lit .ply-in { opacity: 0.38; }
+  .xl-art.has-lit .ply.is-lit .ply-in { opacity: 1; translate: 0 -16px; }
+  .ply.is-lit .sheet:not(.core) { fill: rgb(240 235 226 / 0.92); stroke-dasharray: none; }
+  .ply.is-lit .ply-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .ply:has(button.ply-hit:focus-visible) .sheet { stroke: var(--ink); stroke-width: 2.4; stroke-dasharray: none; }
+  .ply:has(button.ply-hit:active) .ply-in { translate: 0 -10px; }
+  .xl-cap { min-height: 3em; margin-top: 4px; color: var(--muted); font-size: 14px; text-align: right; }
+  .xl-cap .hint { font-weight: 600; color: var(--ink); }
+  .xl-cap b { display: block; font-size: 16px; color: var(--ink); letter-spacing: -0.02em; }
+  @container (max-width: 520px) { .ply-sub { display: none; } .ply-name { font-size: 24px; } .sheet-text, .core-text { font-size: 18px; } .xl-cap { text-align: left; } }
+  /* Small frames (grid cards): no caption, bigger labels. */
+  @container (max-height: 420px) { .xl { width: min(100%, calc((100cqh - 8px) * 640 / 768)); } .xl-cap { display: none; } .ply-sub { display: none; } .ply-name { font-size: 28px; } .sheet-text, .core-text { font-size: 21px; } }
+  @media (prefers-reduced-motion: reduce) { .ply-in { animation: none; transition: opacity 200ms ease; } .xl-art.has-lit .ply.is-lit .ply-in { translate: 0 0; } }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('.xl-demo').forEach((root) => {
+    const art = root.querySelector<HTMLElement>('.xl-art')!, cap = root.querySelector<HTMLElement>('.xl-cap')!;
+    const plies = [...root.querySelectorAll<HTMLElement>('.ply')];
+    let lit = -1, pinned = -1;
+
+    // Spread: the layers sit a little apart and ease further apart once the drawing is in view.
+    let now = reduce ? 1 : 0.35, to = now, raf = 0;
+    const place = () => { const unit = art.offsetWidth / 640; plies.forEach((p) => (p.style.transform = `translate3d(0, ${(-Number(p.dataset.i) * 52 * now * unit).toFixed(2)}px, 0)`)); };
+    const step = () => { raf = 0; now += (to - now) * 0.08; if (Math.abs(to - now) < 0.002) now = to; place(); if (now !== to) raf = requestAnimationFrame(step); };
+    const spreadTo = (v: number) => { to = reduce ? 1 : v; if (!raf) raf = requestAnimationFrame(step); };
+    place();
+    new ResizeObserver(place).observe(art);
+    new IntersectionObserver(([e]) => spreadTo(e?.isIntersecting ? 1 : 0.35), { threshold: 0.4 }).observe(root);
+
+    const light = (i: number) => {
+      lit = i;
+      const b = art.querySelector<HTMLButtonElement>(`button.ply-hit[data-i="${i}"]`);
+      art.classList.toggle('has-lit', !!b);
+      plies.forEach((p) => p.classList.toggle('is-lit', !!b && Number(p.dataset.i) === i));
+      cap.replaceChildren();
+      if (!b) { const s = document.createElement('span'); s.className = 'hint'; s.textContent = cap.dataset.hint ?? ''; cap.append(s); return; }
+      const name = document.createElement('b'); name.textContent = b.getAttribute('aria-label');
+      cap.append(name, b.dataset.note ?? '');
+    };
+    const idx = (t: EventTarget | null) => { const h = t instanceof Element ? t.closest<HTMLElement>('.ply-hit') : null; return h && root.contains(h) ? Number(h.dataset.i) : -1; };
+    root.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && idx(e.target) >= 0) light(idx(e.target)); });
+    root.addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && idx(e.relatedTarget) < 0) light(pinned); });
+    root.addEventListener('focusin', (e) => { if (idx(e.target) >= 0) light(idx(e.target)); });
+    root.addEventListener('focusout', (e) => { if (idx(e.relatedTarget) < 0) light(pinned); });
+    document.addEventListener('click', (e) => {
+      const i = idx(e.target);
+      if (i < 0 && pinned < 0) return;
+      pinned = i >= 0 && pinned !== i ? i : -1;
+      light(pinned);
+    });
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lit >= 0) { pinned = -1; light(-1); } });
+
+    if (!playsItself(root)) return;
+    // In a grid card: lift each layer in turn, top first, then rest.
+    let timer = 0, k = plies.length - 1;
+    const walk = () => {
+      if (k < 0) { light(-1); k = plies.length - 1; timer = window.setTimeout(walk, 1800); return; }
+      light(k--); timer = window.setTimeout(walk, 1400);
+    };
+    whenFree(root, (free) => { clearTimeout(timer); if (free) timer = window.setTimeout(walk, 1200); else light(pinned); });
+  });
+</script>

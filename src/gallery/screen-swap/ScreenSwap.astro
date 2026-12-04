@@ -1,0 +1,81 @@
+---
+// A list on one side, a picture on the other. Hover, tap or tab to a row and its picture cross-fades in while
+// the row opens to a short line; each row lights a different picture. On a page the picture side is sticky.
+// Placeholder rows and windows: swap in your own list and screenshots.
+import Frame from '../browser-frame/Frame.astro';
+const rows = [
+  { name: 'Interfaces', detail: 'Screens that stay quiet so the content leads.', host: 'atlas.example · sample data', tone: '#3b6e5b' },
+  { name: 'Motion', detail: 'Movement that answers a click, never one that blocks it.', host: 'lumen.example · sample data', tone: '#c96f4a' },
+  { name: 'Data', detail: 'Tables and charts that read at a glance.', host: 'ledger.example · sample data', tone: '#4a6fc9' },
+  { name: 'Security', detail: 'Headers, policies and checks that hold up.', host: 'vault.example · sample data', tone: '#8a5bb0' },
+];
+---
+<div class="sw-demo">
+ <div class="sw-in">
+  <div class="sw-stage" aria-hidden="true">
+    {rows.map((r, i) => <div class:list={['slot', { on: i === 0 }]}><Frame host={r.host} tone={r.tone} /></div>)}
+  </div>
+  <ul class="sw-list">
+    {rows.map((r, i) => (
+      <li class:list={['row', { active: i === 0 }]}>
+        <button type="button" aria-expanded={i === 0 ? 'true' : 'false'}><span class="tool">{r.name}</span></button>
+        <p class="detail">{r.detail}</p>
+      </li>
+    ))}
+  </ul>
+ </div>
+</div>
+
+<style>
+  .sw-demo {
+    --ink: #f1f1ef; --muted: #b4b5af; --accent: #9fd09c; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    position: absolute; inset: 0; container-type: size; color: var(--ink); font: 400 16px/1.45 system-ui, sans-serif;
+  }
+  .sw-in {
+    height: 100%; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 6cqi; align-items: center;
+    padding: 0 6cqi;
+  }
+  .sw-stage { display: grid; }
+  .slot { grid-area: 1 / 1; opacity: 0; transform: scale(0.985); transition: opacity 360ms ease, transform 500ms var(--ease-out); }
+  .slot.on { opacity: 1; transform: none; }
+  .sw-list { margin: 0; padding: 0; list-style: none; }
+  .row button {
+    all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: clamp(36px, 11cqh, 56px);
+    display: flex; align-items: center;
+  }
+  .row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .row button:active .tool { color: var(--accent); }
+  .tool { font-size: clamp(17px, 3.4cqi, 24px); letter-spacing: -0.01em; color: var(--muted); transition: color 180ms ease; }
+  .row button:hover .tool, .row.active .tool { color: var(--ink); }
+  .detail { display: none; margin: 0; padding-bottom: 10px; max-width: 30ch; font-size: clamp(13px, 2cqi, 16px); color: var(--ink); }
+  .row.active .detail { display: block; }
+  @container (max-height: 300px) { .detail { display: none !important; } }
+  @container (max-width: 520px) and (min-height: 480px) {
+    .sw-in { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; }
+    .sw-stage { width: 82%; justify-self: center; }
+    .row button { min-height: 42px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .slot { transition: none; transform: none; } }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  document.querySelectorAll<HTMLElement>('.sw-demo').forEach((root) => {
+    const rows = [...root.querySelectorAll<HTMLLIElement>('.row')], slots = [...root.querySelectorAll<HTMLElement>('.slot')];
+    let current = 0;
+    const activate = (i: number) => {
+      current = i;
+      rows.forEach((r, k) => { r.classList.toggle('active', k === i); r.querySelector('button')!.setAttribute('aria-expanded', String(k === i)); });
+      slots.forEach((s, k) => s.classList.toggle('on', k === i));
+    };
+    rows.forEach((row, i) => {
+      row.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') activate(i); });
+      const b = row.querySelector('button')!;
+      b.addEventListener('click', () => activate(i));
+      b.addEventListener('focus', () => activate(i));
+    });
+    if (!playsItself(root)) return;
+    let timer = 0;
+    whenFree(root, (free) => { clearInterval(timer); if (free) timer = window.setInterval(() => activate((current + 1) % rows.length), 2200); });
+  });
+</script>

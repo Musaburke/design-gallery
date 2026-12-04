@@ -1,0 +1,197 @@
+---
+// A timeline you travel down. The stage pins and the scroll slides the stops past a fixed centre ring: the stop you
+// reach swings its card in on one side and its story on the other, the line lights behind you, a huge outlined
+// year drifts behind, and each skill lights up at the stop that earned it. The stars rush while you scroll between
+// stops and settle when you stop; at the last stop the road ahead disappears and the final star ignites.
+// Here it pins inside a scrolling box; on a page, pin it to the window. Reduced motion gets a plain list.
+// Placeholder stops: swap in your own.
+import Frame from '../browser-frame/Frame.astro';
+const stops = [
+  { date: 'Mar 2025', title: 'Northwind', hue: '#e0a458', tone: '#3b6e5b', host: 'northwind.example · sample data', short: 'A first booking tool, built page by page. It worked, and it taught me to plan the data before the screens.', skills: ['HTML', 'CSS', 'JavaScript'] },
+  { date: 'Sep 2025', title: 'Lumen', hue: '#7fb4e8', tone: '#c96f4a', host: 'lumen.example · sample data', short: 'A dashboard for a small team. Real users found every gap, and I learned to ship small and listen.', skills: ['TypeScript', 'React', 'Testing'] },
+  { date: 'Jan 2026', title: 'Ledger', hue: '#d98bb5', tone: '#4a6fc9', host: 'ledger.example · sample data', short: 'Money on screen means nothing can be wrong. I learned to check every number at the edges.', skills: ['SQL', 'Security'] },
+  { date: 'Jun 2026', title: 'Vault', hue: '#9fd09c', tone: '#8a5bb0', host: 'vault.example · sample data', short: 'A tool other people now use every week. Writing it down for them changed how I build.', skills: ['Docs', 'Design'] },
+];
+const next = { date: 'Next', title: 'Whatever comes next', hue: '#9fd09c', text: 'The road ahead is unwritten.' };
+const skills: { name: string; at: number }[] = [];
+stops.forEach((n, i) => n.skills.forEach((s) => { if (!skills.some((k) => k.name === s)) skills.push({ name: s, at: i }); }));
+const M = stops.length + 1;
+---
+<div class="jt" style={`--m:${M};--hue:${stops[0]!.hue}`} data-jt>
+  <canvas class="jt-stars" aria-hidden="true"></canvas>
+  <div class="jt-scroller" tabindex="0" aria-label="Timeline: scroll to travel">
+    <div class="jt-track">
+      <div class="stage">
+        <div class="top">
+          <p class="lead">How the work has evolved</p>
+          <p class="era" data-era aria-hidden="true">{stops[0]!.date}</p>
+        </div>
+        <p class="ghost" data-ghost aria-hidden="true">{stops[0]!.date.split(' ').pop()}</p>
+        <div class="line" aria-hidden="true"><i class="trail"></i><i class="ahead"></i></div>
+        <div class="node-ring" aria-hidden="true"></div>
+
+        <ol class="nodes">
+          {stops.map((n, i) => (
+            <li class:list={['node', i % 2 ? 'left' : 'right', { active: i === 0 }]} style={`--hue:${n.hue}`} data-node data-date={n.date} data-hue={n.hue}>
+              <p class="tag" aria-hidden="true"><span>{n.date}</span> {n.title}</p>
+              <article class="card" data-card aria-label={n.title}>
+                <div class="shotwrap"><Frame host={n.host} tone={n.tone} /></div>
+                <div class="body"><h3>{n.title}</h3><p class="meta">{n.date}</p></div>
+              </article>
+              <div class="tale" data-tale>
+                <p class="short">{n.short}</p>
+                <p class="stack">{n.skills.join(' · ')}</p>
+              </div>
+            </li>
+          ))}
+          <li class="node future left" style={`--hue:${next.hue}`} data-node data-date={next.date} data-hue={next.hue}>
+            <p class="tag" aria-hidden="true"><span>{next.date}</span></p>
+            <article class="card future-card" data-card aria-label={`Next: ${next.title}`}>
+              <div class="star" aria-hidden="true"></div>
+              <div class="body"><h3>{next.title}</h3><p class="learned">{next.text}</p></div>
+            </article>
+          </li>
+        </ol>
+
+        <div class="skills">
+          <p class="label">Skills picked up along the way</p>
+          <ul>{skills.map((s) => <li class="chip" data-chip data-at={s.at}>{s.name}</li>)}</ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .jt {
+    --ink: #f1f1ef; --muted: #b4b5af; --surface: #262626; --surface-2: #333331; --accent: #9fd09c; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    position: absolute; inset: 0; overflow: hidden; container-type: size; background: #1c1c1c;
+    color: var(--ink); font: 400 16px/1.45 system-ui, sans-serif;
+  }
+  .jt-stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .jt-scroller { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .jt-scroller:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  p, h3, ul, ol { margin: 0; }
+
+  /* ---------- plain list (reduced motion): every stop down a line ---------- */
+  .stage { padding: 28px 24px 40px; }
+  .lead { font-size: 15px; color: var(--muted); }
+  .era, .ghost, .line, .node-ring, .tag { display: none; }
+  .nodes { position: relative; margin-top: 24px; padding: 0 0 0 32px; list-style: none; display: grid; gap: 40px; }
+  .nodes::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 0; width: 2px; background: rgb(159 208 156 / 0.3); }
+  .node { position: relative; }
+  .node::before { content: ''; position: absolute; left: -32px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--hue); }
+  .card { display: grid; gap: 14px; max-width: 30rem; }
+  h3 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+  .meta { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .tale { margin-top: 14px; max-width: 30rem; }
+  .short { font-size: 17px; line-height: 1.4; }
+  .stack { margin-top: 12px; font-size: 14px; color: var(--hue); }
+  .learned { margin-top: 6px; color: var(--muted); }
+  .star { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); }
+  .future-card { grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
+  .skills { margin-top: 40px; }
+  .label { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .skills ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--surface); padding: 4px 11px; border-radius: 999px; font-size: 14px; }
+
+  /* ---------- pinned: travel down a line in space ---------- */
+  .pinned .jt-track { height: calc(100cqh + (var(--m) - 1) * 55cqh); }
+  .pinned .stage {
+    position: sticky; top: 0; height: 100cqh; overflow: hidden; padding: 0;
+    --gap: 34cqh; --cw: min(calc(50cqi - 70px), 520px, calc((100cqh - 230px) * 1.45)); --tw: min(calc(50cqi - 70px), 24rem);
+  }
+  .pinned .top { position: absolute; top: 20px; left: 24px; right: 24px; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .pinned .era { display: block; font-size: clamp(26px, 4.4cqi, 52px); letter-spacing: -0.04em; color: var(--hue); line-height: 1; transition: color 600ms ease; }
+  .pinned .era.tick { animation: tick 600ms var(--ease-out); }
+  @keyframes tick { from { opacity: 0; transform: translateY(14px); } }
+  /* A huge outlined year behind everything: the era you are in. */
+  .pinned .ghost {
+    display: block; position: absolute; left: 50%; top: 50%; z-index: 0; transform: translate(-50%, -50%);
+    font-size: clamp(90px, 26cqi, 300px); font-weight: 500; letter-spacing: -0.06em; line-height: 1;
+    color: transparent; -webkit-text-stroke: 1.5px var(--hue); opacity: 0.16; white-space: nowrap; pointer-events: none;
+  }
+  .pinned .ghost.tick { animation: ghost 1100ms var(--ease-out); }
+  @keyframes ghost { from { opacity: 0; transform: translate(-50%, calc(-50% + 80px)) scale(0.94); } }
+  /* The line: lit behind you, dim ahead. At the end the road ahead is unwritten. */
+  .pinned .line { display: block; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; z-index: 1; }
+  .pinned .line i { position: absolute; left: 0; width: 100%; }
+  .pinned .trail { top: 0; height: 50%; background: var(--hue); opacity: 0.85; transition: background-color 600ms ease; }
+  .pinned .ahead { top: 50%; bottom: 0; background: rgb(255 255 255 / 0.14); transform-origin: top; transition: transform 900ms var(--ease-out), opacity 900ms ease; }
+  .pinned.at-end .ahead { transform: scaleY(0); opacity: 0; }
+  .pinned .node-ring { display: block; position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--hue); animation: ping 4.8s var(--ease-out) infinite; z-index: 1; }
+  @keyframes ping { 0%, 60%, 100% { transform: scale(1); opacity: 0.9; } 8% { transform: scale(1.55); opacity: 0.2; } 16% { transform: scale(1); opacity: 0.9; } 24% { transform: scale(1.3); opacity: 0.35; } 32% { transform: scale(1); } }
+
+  .pinned .nodes { position: absolute; inset: 0; margin: 0; padding: 0; display: block; }
+  .pinned .nodes::before { display: none; }
+  .pinned .node {
+    --d: 0; --ad: 0; position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2;
+    transform: translateY(calc(var(--d) * var(--gap))); opacity: calc(1 - var(--ad) * 0.34);
+  }
+  .pinned .node::before { left: -7px; top: -7px; background: var(--surface-2); transition: background-color 400ms ease, transform 500ms var(--ease-out); }
+  .pinned .node.past::before, .pinned .node.active::before { background: var(--hue); }
+  .pinned .node.active::before { transform: scale(1.6); }
+  .pinned .tag { display: block; position: absolute; top: -10px; width: max-content; max-width: 28cqi; font-size: 14px; color: var(--muted); transition: opacity 300ms ease; }
+  .pinned .tag span { color: var(--hue); margin-right: 6px; }
+  .pinned .right .tag { left: 24px; }
+  .pinned .left .tag { right: 24px; text-align: right; }
+  .pinned .active .tag { opacity: 0; }
+
+  .pinned .card, .pinned .tale {
+    position: absolute; top: 0; max-width: none;
+    --hold: calc(var(--d) * var(--gap) * -0.75); /* cancel most of the stop's travel: it stays near centre */
+    translate: 0 calc(-50% + var(--hold)); /* follows the scroll exactly: no lag */
+    opacity: 0; visibility: hidden;
+  }
+  .pinned .card {
+    width: var(--cw); gap: 12px;
+    transform: perspective(1400px) rotateY(var(--swing)) scale(0.96); /* perspective on the card itself: Safari can cull 3D children of a zero-size parent */
+    transition: opacity 300ms ease, transform 400ms var(--ease-out), visibility 0s linear 300ms;
+  }
+  .pinned .right .card { --swing: -14deg; transform-origin: left center; left: 50px; }
+  .pinned .left .card { --swing: 14deg; transform-origin: right center; right: 50px; }
+  .pinned .active .card { transform: perspective(1400px) rotateY(0deg) scale(1); opacity: 1; visibility: visible; transition-delay: 0s; }
+  /* The active screenshot gets a ring in the stop's own colour. */
+  .pinned .active .shotwrap { border-radius: 10px; box-shadow: 0 0 0 1.5px var(--hue), 0 30px 80px -30px var(--hue); }
+  .pinned .tale { width: var(--tw); transition: opacity 300ms ease, visibility 0s linear 300ms; }
+  .pinned .right .tale { right: 50px; }
+  .pinned .left .tale { left: 50px; }
+  .pinned .active .tale { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .pinned .short { font-size: clamp(16px, 2cqi, 20px); }
+  .pinned h3 { font-size: clamp(20px, 2.8cqi, 32px); }
+
+  /* The last star: dark until you arrive, then it ignites and beats. */
+  .pinned .future .star { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); transition: background-color 500ms ease; }
+  .pinned .future.active .star { background: var(--accent); box-shadow: 0 0 40px 10px rgb(159 208 156 / 0.55); animation: beat 4.8s var(--ease-out) infinite; }
+  @keyframes beat { 0%, 60%, 100% { transform: scale(1); } 8% { transform: scale(1.18); } 16% { transform: scale(1); } 24% { transform: scale(1.1); } }
+
+  .pinned .skills { position: absolute; bottom: 16px; left: 24px; right: 24px; margin: 0; z-index: 3; }
+  .pinned .chip { padding: 3px 10px; font-size: 13px; opacity: 0; transform: translateY(10px) scale(0.92); transition: opacity 400ms ease, transform 500ms var(--ease-out); }
+  .pinned .chip.on { opacity: 1; transform: none; }
+  .pinned .chip.fresh { animation: earn 1400ms var(--ease-out); }
+  @keyframes earn { 0% { background: var(--flash); color: #111; transform: scale(1.12); } 60% { background: var(--flash); color: #111; } 100% { transform: none; } }
+
+  /* Small frames (grid cards, phones): the card only, no story or skills, a closer gap. */
+  @container (max-width: 640px) or (max-height: 420px) {
+    .pinned .stage { --gap: 30cqh; --cw: min(calc(50cqi - 40px), calc((100cqh - 110px) * 1.45)); }
+    .pinned .tale, .pinned .skills, .pinned .lead, .pinned .tag { display: none; }
+    .pinned .right .card { left: 28px; }
+    .pinned .left .card { right: 28px; }
+    .pinned .top { top: 12px; left: 16px; }
+    .pinned .card .meta { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .era.tick, .ghost.tick, .node-ring, .star, .chip.fresh { animation: none !important; } }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-jt]').forEach((root) => {
+    if (reduce) return; // the plain list stays
+    import('./journey').then(({ mountJourney }) => {
+      const auto = playsItself(root);
+      const j = mountJourney(root, { autoplay: auto });
+      if (auto && j) whenFree(root, (free) => j.play(free));
+    });
+  });
+</script>

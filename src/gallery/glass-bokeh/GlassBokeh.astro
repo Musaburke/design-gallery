@@ -1,0 +1,57 @@
+---
+// Out-of-focus 3D glass filling its parent. Three.js loads only once the frame scrolls into view; until then,
+// and without WebGL or JavaScript, a painted poster of the same scene shows. Click to drop ink behind the glass.
+---
+<div class="gb" data-gb>
+  <div class="gb-poster" aria-hidden="true"></div>
+  <canvas class="gb-canvas" aria-hidden="true"></canvas>
+  <button type="button" class="gb-drop">Drop ink</button>
+</div>
+
+<style>
+  .gb { position: absolute; inset: 0; overflow: hidden; background: #1f2a2a; container-type: size; }
+  /* The poster: the lit backdrop the glass refracts, as soft radial pools of colour. */
+  .gb-poster {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(45% 60% at 74% 40%, rgb(176 222 184 / 0.55), transparent 70%),
+      radial-gradient(35% 45% at 56% 72%, rgb(120 186 138 / 0.45), transparent 70%),
+      radial-gradient(30% 40% at 88% 80%, rgb(214 222 200 / 0.35), transparent 70%),
+      radial-gradient(30% 40% at 25% 88%, rgb(150 104 62 / 0.3), transparent 70%);
+  }
+  .gb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s cubic-bezier(0.23, 1, 0.32, 1); cursor: pointer; }
+  .gb.on .gb-canvas { opacity: 1; }
+  .gb-drop {
+    position: absolute; left: 16px; bottom: 16px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px;
+    background: rgb(255 255 255 / 0.12); color: #eef3ee; font: 500 14px/1 system-ui, sans-serif; cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .gb-drop:hover { background: rgb(255 255 255 / 0.2); }
+  .gb-drop:active { transform: scale(0.96); }
+  .gb-drop:focus-visible { outline: 2px solid #b0deb8; outline-offset: 2px; }
+  .gb:not(.on) .gb-drop { display: none; }
+  @media (prefers-reduced-motion: reduce) { .gb-canvas { transition: none; } .gb-drop { display: none; } }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  document.querySelectorAll<HTMLElement>('[data-gb]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('.gb-canvas')!;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      io.disconnect();
+      import('./glass').then(({ mountGlass }) => {
+        const g = mountGlass(canvas);
+        if (!g) return;
+        requestAnimationFrame(() => root.classList.add('on'));
+        canvas.addEventListener('click', () => g.spill());
+        root.querySelector('.gb-drop')!.addEventListener('click', () => g.spill());
+        if (!playsItself(root)) return;
+        // In a grid card: a drop of ink every few seconds.
+        let timer = 0;
+        whenFree(root, (free) => { clearInterval(timer); if (free) timer = window.setInterval(() => g.spill(), 4200); });
+      });
+    }, { rootMargin: '200px' });
+    io.observe(root);
+  });
+</script>

@@ -1,0 +1,193 @@
+---
+// A dive read from the scroll. Each section covers a range of depth; a gauge counts the metres and works out
+// pressure, temperature and light as you go, the water darkens zone by zone, and a ruler of ticks and
+// landmarks scrolls past at the side. Here it reads a scrolling box; on a page, read the window.
+// Typical open-ocean values: pressure rises about 1 atmosphere per 10 m, light is gone by 1,000 m.
+const stages = [
+  { d: [0, 75], ground: '#0d5274', zone: 'Sunlit zone', title: 'The surface', line: 'Warm, bright water. Scroll to dive.' },
+  { d: [75, 200], ground: '#0c4a5f', zone: 'Sunlit zone', title: 'Last of the light', line: 'Most of the sunlight is gone by the end of this band.' },
+  { d: [200, 600], ground: '#0f4048', zone: 'Twilight zone', title: 'Blue dusk', line: 'Only a faint blue glow reaches this far.' },
+  { d: [600, 1000], ground: '#11302e', zone: 'Twilight zone', title: 'Cold and still', line: 'The water settles at about four degrees.' },
+  { d: [1000, 4000], ground: '#0b1716', zone: 'Midnight zone', title: 'No sunlight at all', line: 'Any light down here is made by something alive.' },
+  { d: [4000, 4500], ground: '#030706', zone: 'The abyss', title: 'The abyss', line: 'The floor of the open ocean.' },
+];
+const landmarks = [
+  { m: 200, short: 'Sunlight fades' },
+  { m: 332, short: 'Scuba record' },
+  { m: 1000, short: 'Total darkness' },
+  { m: 3800, short: 'Shipwreck' },
+];
+---
+<div class="dg-demo" style={`background-color:${stages[0]!.ground}`}>
+  <div class="dg-scroller" tabindex="0" aria-label="Scroll to dive">
+    <div class="dg-ruler" aria-hidden="true" data-landmarks={JSON.stringify(landmarks)}></div>
+    {stages.map((s) => (
+      <section class="dg-stage" data-depth={s.d.join(',')} data-ground={s.ground} data-zone={s.zone}>
+        <div class="dg-copy">
+          <p class="dg-range">{s.d[0].toLocaleString('en-GB')} to {s.d[1].toLocaleString('en-GB')} m</p>
+          <h3>{s.title}</h3>
+          <p>{s.line}</p>
+        </div>
+      </section>
+    ))}
+  </div>
+  <aside class="dg-gauge" aria-label="Depth gauge">
+    <p class="g-zone" data-g="zone">Sunlit zone</p>
+    <p class="g-depth" aria-hidden="true"><span data-g="depth">0</span><span class="unit"> m</span></p>
+    <dl class="g-read" aria-hidden="true">
+      <div><dt>Pressure</dt><dd data-g="pressure">1 atm</dd></div>
+      <div><dt>Water</dt><dd data-g="temp">about 18 °C</dd></div>
+      <div><dt>Sunlight</dt><dd data-g="light">100%</dd></div>
+    </dl>
+    <p class="g-mark" data-g="mark" aria-hidden="true"></p>
+  </aside>
+</div>
+
+<style>
+  .dg-demo {
+    --ink: #ffffff; --text: #eef5f1; --muted: #d0e0da; --glow: #cef79e; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    position: absolute; inset: 0; overflow: hidden; container-type: size;
+    color: var(--text); font: 400 15px/1.35 system-ui, sans-serif;
+  }
+  .dg-scroller { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .dg-scroller:focus-visible { outline: 2px solid var(--glow); outline-offset: -4px; }
+  .dg-stage { position: relative; min-height: 110cqh; display: grid; align-items: center; padding: 0 clamp(96px, 20cqi, 200px) 0 clamp(150px, 30cqi, 300px); }
+  .dg-stage:first-of-type { min-height: 100cqh; }
+  .dg-copy { max-width: 32ch; }
+  .dg-range { margin: 0 0 6px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  h3 { margin: 0 0 6px; font: 600 clamp(24px, 4.4cqi, 40px)/1.05 system-ui, sans-serif; letter-spacing: -0.03em; color: var(--ink); }
+  .dg-copy p:last-child { margin: 0; }
+
+  .dg-ruler { position: absolute; top: 0; right: 16px; width: 1px; pointer-events: none; }
+  .dg-ruler :global(.tick) { position: absolute; right: 0; width: 8px; height: 1px; background: rgb(255 255 255 / 0.22); }
+  .dg-ruler :global(.tick.major) { width: 14px; background: rgb(255 255 255 / 0.4); }
+  .dg-ruler :global(.tick.major)::after { content: attr(data-label); position: absolute; right: 20px; top: -8px; white-space: nowrap; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dg-ruler :global(.mark) { position: absolute; right: -3px; width: 8px; height: 8px; margin-top: -4px; }
+  .dg-ruler :global(.mark)::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--glow); box-shadow: 0 0 10px var(--glow); }
+  .dg-ruler :global(.mark-label) { position: absolute; right: 20px; top: -7px; white-space: nowrap; font-size: 12px; line-height: 1.2; color: var(--text); }
+  .dg-ruler :global(.mark-m) { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .dg-gauge {
+    position: absolute; left: clamp(16px, 3cqi, 32px); top: 50%; transform: translateY(-50%); width: clamp(120px, 22cqi, 200px);
+    display: grid; gap: 10px; pointer-events: none; font-size: 13px;
+  }
+  .dg-gauge p, .dg-gauge dl, .dg-gauge dd { margin: 0; }
+  .g-zone { color: var(--ink); }
+  .g-depth { font-size: clamp(28px, 5cqi, 40px); line-height: 1; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .unit { font-size: 13px; letter-spacing: 0; color: var(--muted); }
+  .g-read { display: grid; gap: 6px; }
+  .g-read dt { color: var(--muted); }
+  .g-read dd { color: var(--text); font-variant-numeric: tabular-nums; }
+  .g-mark { min-height: 2.6em; color: var(--glow); }
+  .g-mark:empty { visibility: hidden; }
+  .g-mark.pop { animation: mark-in 700ms var(--ease-out); }
+  @keyframes mark-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Small frames: the gauge moves to the top corner and keeps just the zone and the depth. */
+  @container (max-width: 560px) or (max-height: 380px) {
+    .dg-gauge { top: 12px; transform: none; width: auto; gap: 2px; }
+    .g-read, .g-mark { display: none; }
+    .dg-stage { padding: 0 110px 0 20px; }
+    .dg-stage:first-of-type .dg-copy { padding-top: 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .g-mark.pop { animation: none; } }
+</style>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+  const pressureAtm = (m: number) => 1 + m / 10.06;
+  const tempC = (m: number) => (m <= 200 ? 18 - (14 * m) / 200 : m <= 1000 ? 4 : 4 - (1.5 * Math.min(m - 1000, 3000)) / 3000);
+  const lightPct = (m: number) => (m >= 1000 ? 0 : 100 * Math.exp(-m / 43));
+  const formatLight = (p: number) => (p === 0 ? 'none' : p >= 10 ? `${Math.round(p)}%` : p >= 1 ? `${p.toFixed(1)}%` : p >= 0.01 ? `${p.toFixed(2)}%` : 'under 0.01%');
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  document.querySelectorAll<HTMLElement>('.dg-demo').forEach((root) => {
+    const sc = root.querySelector<HTMLElement>('.dg-scroller')!, ruler = root.querySelector<HTMLElement>('.dg-ruler')!;
+    const g = (k: string) => root.querySelector<HTMLElement>(`[data-g="${k}"]`)!;
+    const landmarks: { m: number; short: string }[] = JSON.parse(ruler.dataset.landmarks ?? '[]');
+    const stages = [...root.querySelectorAll<HTMLElement>('.dg-stage')].map((el) => {
+      const [d0, d1] = (el.dataset.depth ?? '0,0').split(',').map(Number);
+      return { el, d0: d0!, d1: d1!, ground: hex(el.dataset.ground ?? '#000000'), zone: el.dataset.zone ?? '', top: 0, h: 1 };
+    });
+
+    // Where the middle of the box sits when the gauge reads m metres.
+    const depthToY = (m: number) => {
+      for (const s of stages) if (m >= s.d0 && m <= s.d1) return s.top + ((m - s.d0) / (s.d1 - s.d0)) * s.h;
+      const last = stages[stages.length - 1]!; return last.top + last.h;
+    };
+    const buildRuler = () => {
+      ruler.replaceChildren();
+      ruler.style.height = `${sc.scrollHeight}px`;
+      const ticks: [number, boolean][] = [];
+      for (let m = 0; m <= 200; m += 25) ticks.push([m, m % 100 === 0]);
+      for (let m = 300; m <= 1000; m += 100) ticks.push([m, m % 500 === 0 || m === 1000]);
+      for (let m = 1500; m <= 4500; m += 500) ticks.push([m, m % 1000 === 0]);
+      const marks = landmarks.map((l) => depthToY(l.m));
+      for (const [m, major] of ticks) {
+        const t = document.createElement('span'), y = depthToY(m);
+        t.className = major ? 'tick major' : 'tick';
+        t.style.top = `${y}px`;
+        // A landmark's label already gives its depth, so skip a depth label that would sit on it.
+        if (major && !marks.some((my) => Math.abs(my - y) < 22)) t.dataset.label = `${m.toLocaleString('en-GB')} m`;
+        ruler.append(t);
+      }
+      landmarks.forEach((l, k) => {
+        const d = document.createElement('span'); d.className = 'mark'; d.style.top = `${marks[k]}px`;
+        const label = document.createElement('span'); label.className = 'mark-label';
+        const mm = document.createElement('span'); mm.className = 'mark-m'; mm.textContent = `${l.m.toLocaleString('en-GB')} m`;
+        label.append(`${l.short} `, mm); d.append(label); ruler.append(d);
+      });
+    };
+
+    let lastDepth = -1, lastMark = '', lastGround = '', raf = 0;
+    const update = () => {
+      raf = 0;
+      // The first section starts at 0 m with its middle at the box's middle, so offset by half a box.
+      const mid = sc.scrollTop + sc.clientHeight * 0.5;
+      let i = stages.findIndex((s) => mid < s.top + s.h);
+      if (i < 0) i = stages.length - 1;
+      const s = stages[i]!, next = stages[i + 1] ?? s;
+      const p = Math.min(1, Math.max(0, (mid - s.top) / s.h));
+      const depth = s.d0 + (s.d1 - s.d0) * p;
+      const t = smooth(0.82, 1, p);
+      const ground = `rgb(${s.ground.map((v, k) => Math.round(v + (next.ground[k]! - v) * t)).join(' ')})`;
+      if (ground !== lastGround) { lastGround = ground; root.style.backgroundColor = ground; }
+      if (Math.round(depth) !== lastDepth) {
+        lastDepth = Math.round(depth);
+        g('zone').textContent = s.zone;
+        g('depth').textContent = lastDepth.toLocaleString('en-GB');
+        g('pressure').textContent = `${Math.round(pressureAtm(depth)).toLocaleString('en-GB')} atm`;
+        g('temp').textContent = `about ${Math.round(tempC(depth))} °C`;
+        g('light').textContent = formatLight(lightPct(depth));
+        const passed = [...landmarks].reverse().find((l) => l.m <= depth + 1);
+        const text = passed ? `Passed: ${passed.short}` : '';
+        if (text !== lastMark) { lastMark = text; const el = g('mark'); el.textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      }
+    };
+    const measure = () => {
+      // Section tops are measured from the box's middle, so 0 m reads with the box at the top.
+      const half = sc.clientHeight * 0.5;
+      stages.forEach((s) => { s.top = s.el.offsetTop + (s === stages[0] ? half : 0); s.h = s.el.offsetHeight - (s === stages[0] ? half : 0); });
+      buildRuler(); update();
+    };
+    sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    new ResizeObserver(measure).observe(sc);
+
+    if (!playsItself(root)) return;
+    // In a grid card: a slow dive to the bottom, a pause, then back to the surface.
+    let anim = 0, last = 0, dir = 1, hold = 0;
+    const step = (now: number) => {
+      const dt = last ? Math.min(50, now - last) : 16; last = now;
+      if (hold > 0) hold -= dt;
+      else {
+        const max = sc.scrollHeight - sc.clientHeight;
+        sc.scrollTop = Math.max(0, Math.min(max, sc.scrollTop + dir * dt * (dir > 0 ? 0.12 : 0.6)));
+        if (dir > 0 && sc.scrollTop >= max - 1) { dir = -1; hold = 1600; }
+        else if (dir < 0 && sc.scrollTop <= 0) { dir = 1; hold = 1600; }
+      }
+      anim = requestAnimationFrame(step);
+    };
+    whenFree(root, (free) => { cancelAnimationFrame(anim); last = 0; if (free) anim = requestAnimationFrame(step); });
+  });
+</script>
