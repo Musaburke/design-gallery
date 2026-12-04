@@ -15,14 +15,17 @@ const rows = [
   <div class="sw-stage" aria-hidden="true">
     {rows.map((r, i) => <div class:list={['slot', { on: i === 0 }]}><Frame host={r.host} tone={r.tone} /></div>)}
   </div>
+  <div class="sw-side">
+  <p class="sw-hint"><span class="fine">Hover a row to swap the picture</span><span class="coarse">Tap a row to swap the picture</span></p>
   <ul class="sw-list">
     {rows.map((r, i) => (
       <li class:list={['row', { active: i === 0 }]}>
-        <button type="button" aria-expanded={i === 0 ? 'true' : 'false'}><span class="tool">{r.name}</span></button>
+        <button type="button" aria-expanded={i === 0 ? 'true' : 'false'}><span class="tool">{r.name}</span><span class="arrow" aria-hidden="true">&larr;</span></button>
         <p class="detail">{r.detail}</p>
       </li>
     ))}
   </ul>
+  </div>
  </div>
 </div>
 
@@ -38,24 +41,40 @@ const rows = [
   .sw-stage { display: grid; }
   .slot { grid-area: 1 / 1; opacity: 0; transform: scale(0.985); transition: opacity 360ms ease, transform 500ms var(--ease-out); }
   .slot.on { opacity: 1; transform: none; }
-  .sw-list { margin: 0; padding: 0; list-style: none; }
+  .sw-hint { margin: 0 0 10px; font-size: clamp(13px, 2cqi, 15px); color: var(--muted); }
+  .sw-hint .coarse { display: none; }
+  @media (hover: none) { .sw-hint .fine { display: none; } .sw-hint .coarse { display: inline; } }
+  .sw-list { margin: 0 0 0 -14px; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .row { position: relative; border-radius: 12px; padding: 0 14px; transition: background-color 180ms ease; }
+  /* The active row: a sage marker on its edge and an arrow pointing at the picture it shows. */
+  .row::before {
+    content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--accent);
+    transform: scaleY(0); transition: transform 260ms var(--ease-out);
+  }
+  .row.active { background: rgb(255 255 255 / 0.06); }
+  .row.active::before { transform: scaleY(1); }
+  .row:not(.active):hover { background: rgb(255 255 255 / 0.04); }
   .row button {
     all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: clamp(36px, 11cqh, 56px);
-    display: flex; align-items: center;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
   .row button:active .tool { color: var(--accent); }
   .tool { font-size: clamp(17px, 3.4cqi, 24px); letter-spacing: -0.01em; color: var(--muted); transition: color 180ms ease; }
   .row button:hover .tool, .row.active .tool { color: var(--ink); }
+  .arrow { color: var(--accent); font-size: 20px; opacity: 0; transform: translateX(6px); transition: opacity 200ms ease, transform 260ms var(--ease-out); }
+  .row.active .arrow { opacity: 1; transform: none; }
+  .row:not(.active) button:hover .arrow { opacity: 0.45; transform: none; }
   .detail { display: none; margin: 0; padding-bottom: 10px; max-width: 30ch; font-size: clamp(13px, 2cqi, 16px); color: var(--ink); }
   .row.active .detail { display: block; }
-  @container (max-height: 300px) { .detail { display: none !important; } }
+  @container (max-height: 300px) { .detail { display: none !important; } .sw-hint { display: none; } }
   @container (max-width: 520px) and (min-height: 480px) {
     .sw-in { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; }
     .sw-stage { width: 82%; justify-self: center; }
+    .row.active .arrow { transform: rotate(90deg); }
     .row button { min-height: 42px; }
   }
-  @media (prefers-reduced-motion: reduce) { .slot { transition: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .slot { transition: none; transform: none; } .row::before, .arrow { transition: none; } }
 </style>
 
 <script>
