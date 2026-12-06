@@ -47,6 +47,15 @@ export const components: GalleryComponent[] = [
     ground: '#1c1c1c',
   },
   {
+    slug: 'glass-fence',
+    name: 'Glass fence',
+    group: 'Backgrounds',
+    blurb: 'A stepped valley of black glass columns that breathe on a slow wave and rise toward the pointer, while one streak of prism light trickles along their outline.',
+    entry: 'GlassFence.astro',
+    files: ['gallery/glass-fence/GlassFence.astro', 'gallery/glass-fence/fence.ts'],
+    ground: '#0a0a0b',
+  },
+  {
     slug: 'globe',
     name: 'Wireframe globe',
     group: 'Backgrounds',
