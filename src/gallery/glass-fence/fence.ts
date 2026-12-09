@@ -33,7 +33,7 @@ const STREAK = 150; // px of light along the outline
 const SPEED = 42; // px per second along the outline: a slow trickle, the same pace up, down and across
 const REST = 1500; // ms off screen before the next pass
 const CORNER = 5; // px radius where the light turns
-const BASE = [0, 0, 0]; // the glint fades to black, which the screen blend (styles.css) turns invisible, so colours stay pure
+const BASE = [0, 0, 0]; // the glint fades to black, which the screen blend (.gf-glint in GlassFence.astro) turns invisible, so colours stay pure
 function stopAt(f: number) {
   let i = 0;
   while (i < STOPS.length - 2 && f > STOPS[i + 1][0]) i++;
@@ -57,7 +57,8 @@ export function mountFence(el: HTMLElement) {
   const offset = cols.map(() => 0);
   const canvas = el.querySelector<HTMLCanvasElement>('canvas');
   const ctx = canvas?.getContext('2d') || null;
-  let box = { lefts: [] as number[], widths: [] as number[], h: 0 };
+  let box = { lefts: [] as number[], widths: [] as number[], h: 0, w: 0 };
+  let last = 0;
 
   type Seg = { x0: number; y0: number; x1: number; y1: number; len: number };
   /** The fence outline as straight pieces: along each top, a small rounded turn, up or down the step, turn again. */
@@ -150,11 +151,14 @@ export function mountFence(el: HTMLElement) {
   };
 
   const frame = (t: number) => {
-    const w = el.clientWidth;
+    const w = box.w;
+    const dt = last ? Math.min(64, t - last) : 16.7;
+    last = t;
+    const k = 1 - Math.pow(0.92, dt / 16.7); // same speed at any refresh rate
     cols.forEach((c, i) => {
-      const centre = (Number(c.dataset.col) + 0.5) / cols.length;
+      const centre = box.widths[i] && w ? (box.lefts[i] + box.widths[i] / 2) / w : -9; // measured, so hidden columns are skipped
       const near = pointerX < 0 ? 0 : Math.exp(-Math.pow((centre - pointerX) * w / 220, 2));
-      lift[i] += (near * p.lift - lift[i]) * 0.08; // eased, never snaps
+      lift[i] += (near * p.lift - lift[i]) * k; // eased, never snaps
       const wave = Math.sin(t / 2400 + i * 0.7) * p.amp;
       offset[i] = wave - lift[i];
       c.style.transform = `translate3d(0, calc(${c.dataset.top}% + ${offset[i].toFixed(2)}px), 0)`;
@@ -164,6 +168,8 @@ export function mountFence(el: HTMLElement) {
   };
   const start = () => {
     cancelAnimationFrame(raf);
+    last = 0;
+    el.classList.toggle('gf-paused', !(visible && !document.hidden));
     if (visible && !document.hidden && !still.matches) raf = requestAnimationFrame(frame);
   };
   const onMove = (e: PointerEvent) => {
@@ -175,8 +181,8 @@ export function mountFence(el: HTMLElement) {
     const left = el.getBoundingClientRect().left;
     if (canvas && ctx) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = el.clientWidth * dpr;
-      canvas.height = el.clientHeight * dpr;
+      canvas.width = Math.round(el.clientWidth * dpr);
+      canvas.height = Math.round(el.clientHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -186,6 +192,7 @@ export function mountFence(el: HTMLElement) {
       lefts: cols.map((c) => c.getBoundingClientRect().left - left),
       widths: cols.map((c) => (c.offsetParent ? c.getBoundingClientRect().width - 1 : 0)),
       h: el.clientHeight,
+      w: el.clientWidth,
     };
   };
   measure();

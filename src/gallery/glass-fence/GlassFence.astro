@@ -7,9 +7,9 @@ const front = heights(11);
   <div class="gf" data-glass-fence aria-hidden="true">
     <div class="gf-glow"></div>
     <div class="gf-grain"></div>
-    <div class="gf-row" style={`grid-template-columns:${WIDTHS.map((w) => `${w}fr`).join(' ')}`}>
+    <div class="gf-row">
       {front.map((h, i) => (
-        <div class="gf-col" data-col={i} data-top={((1 - h) * 100).toFixed(2)} style={`transform:translate3d(0,${((1 - h) * 100).toFixed(2)}%,0);--i:${i};--shade:${SHADES[i]}`}>
+        <div class="gf-col" data-col={i} data-top={((1 - h) * 100).toFixed(2)} style={`flex:${WIDTHS[i]} 1 0;transform:translate3d(0,${((1 - h) * 100).toFixed(2)}%,0);--i:${i};--shade:${SHADES[i]}`}>
           <span class="gf-edge"></span>
         </div>
       ))}
@@ -37,8 +37,8 @@ const front = heights(11);
   .gf-glow { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 12%, #222327 0%, #141416 45%, #0a0a0b 82%); }
   .gf-grain { position: absolute; inset: 0; z-index: 3; opacity: 0.09; mix-blend-mode: overlay; pointer-events: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  .gf-row { position: absolute; inset: 0; display: grid; }
-  .gf-col { position: relative; height: 100%; width: calc(100% + 1px); will-change: transform; border-radius: 3px 3px 0 0;
+  .gf-row { position: absolute; inset: 0; display: flex; }
+  .gf-col { position: relative; height: 100%; min-width: 0; margin-right: -1px; will-change: transform; border-radius: 3px 3px 0 0;
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.018) 18%, transparent 46%),
       linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.012) 22%, transparent 55%, rgba(255, 255, 255, 0.025) 100%),
@@ -55,5 +55,6 @@ const front = heights(11);
   .gf-title { margin: 0; font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 600; letter-spacing: -0.02em; }
   .gf-sub { margin: 10px 0 0; color: #a3a5ab; font-size: 1rem; }
   @container (max-width: 560px) { .gf-row > :nth-child(-n + 2), .gf-row > :nth-last-child(-n + 2) { display: none; } }
+  .gf-paused .gf-col::before { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) { .gf-glint { display: none; } .gf-col::before { animation: none; opacity: 0.8; } }
 </style>
