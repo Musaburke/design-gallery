@@ -1,0 +1,60 @@
+---
+// A stepped fence of black glass columns behind a hero. Fills its parent; any number per page.
+import { heights, WIDTHS, SHADES } from './fence';
+const front = heights(11);
+---
+<div class="gf-demo">
+  <div class="gf" data-glass-fence aria-hidden="true">
+    <div class="gf-glow"></div>
+    <div class="gf-grain"></div>
+    <div class="gf-row">
+      {front.map((h, i) => (
+        <div class="gf-col" data-col={i} data-top={((1 - h) * 100).toFixed(2)} style={`flex:${WIDTHS[i]} 1 0;transform:translate3d(0,${((1 - h) * 100).toFixed(2)}%,0);--i:${i};--shade:${SHADES[i]}`}>
+          <span class="gf-edge"></span>
+        </div>
+      ))}
+    </div>
+    <canvas class="gf-glint"></canvas>
+  </div>
+  <div class="gf-copy">
+    <p class="gf-title">A headline here</p>
+    <p class="gf-sub">Move the pointer across the fence.</p>
+  </div>
+</div>
+
+<script>
+  import { mountFence } from './fence';
+  document.querySelectorAll<HTMLElement>('[data-glass-fence]').forEach((el) => {
+    if (el.dataset.mounted) return;
+    el.dataset.mounted = '1';
+    mountFence(el);
+  });
+</script>
+
+<style>
+  .gf-demo { container-type: inline-size; position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; background: #0a0a0b; color: #f1f1ef; }
+  .gf { position: absolute; inset: 0; overflow: hidden; }
+  .gf-glow { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 12%, #222327 0%, #141416 45%, #0a0a0b 82%); }
+  .gf-grain { position: absolute; inset: 0; z-index: 3; opacity: 0.09; mix-blend-mode: overlay; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .gf-row { position: absolute; inset: 0; display: flex; }
+  .gf-col { position: relative; height: 100%; min-width: 0; margin-right: -1px; will-change: transform; border-radius: 3px 3px 0 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.018) 18%, transparent 46%),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.012) 22%, transparent 55%, rgba(255, 255, 255, 0.025) 100%),
+      rgb(calc(3 + var(--shade, 0) * 255) calc(3 + var(--shade, 0) * 255) calc(4 + var(--shade, 0) * 255)); }
+  .gf-col::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; filter: blur(0.5px);
+    background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.05) 12%, rgba(255, 255, 255, 0.075) 28%, rgba(255, 255, 255, 0.03) 60%, transparent 90%);
+    animation: gf-breathe 7s ease-in-out infinite; animation-delay: calc(var(--i) * -0.6s); }
+  .gf-col::after { content: ''; position: absolute; left: 0; bottom: 100%; width: 1px; height: 100vh; background: linear-gradient(0deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02) 35%, transparent 80%); }
+  @keyframes gf-breathe { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+  .gf-edge { position: absolute; top: 0; left: 0; right: 0; height: 4px; overflow: hidden; border-radius: 3px 3px 0 0; }
+  .gf-edge::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15) 14%, rgba(255, 255, 255, 0.15) 86%, transparent); }
+  .gf-glint { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none; }
+  .gf-copy { position: absolute; left: 0; right: 0; top: 14%; z-index: 4; text-align: center; pointer-events: none; }
+  .gf-title { margin: 0; font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 600; letter-spacing: -0.02em; }
+  .gf-sub { margin: 10px 0 0; color: #a3a5ab; font-size: 1rem; }
+  @container (max-width: 560px) { .gf-row > :nth-child(-n + 2), .gf-row > :nth-last-child(-n + 2) { display: none; } }
+  .gf-paused .gf-col::before { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) { .gf-glint { display: none; } .gf-col::before { animation: none; opacity: 0.8; } }
+</style>
