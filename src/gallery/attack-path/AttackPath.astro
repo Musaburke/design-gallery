@@ -1,0 +1,88 @@
+---
+// An incident's steps as one ribbon: a time, what happened and where, joined by the gaps between them.
+// Press a step and the line fills up to it. Every name and time here is made up.
+const steps = [
+  { time: '09:06', gap: '15 min', tactic: 'Initial access', rule: 'Password spray', host: '203.0.113.7' },
+  { time: '09:21', gap: '18 min', tactic: 'Valid account', rule: 'New login', host: 'laptop-04' },
+  { time: '09:39', gap: '17 min', tactic: 'Lateral movement', rule: 'Remote session', host: 'files-01' },
+  { time: '09:56', gap: '16 min', tactic: 'Privilege', rule: 'Admin added', host: 'db-01' },
+  { time: '10:12', gap: '', tactic: 'Exfiltration', rule: 'Large upload', host: 'db-01' },
+];
+---
+<div class="atp" data-attack-path>
+  <div class="atp-wrap">
+    <ol class="atp-ribbon">
+      {steps.map((s, i) => (
+        <li class:list={[{ 'is-done': i < 2, 'is-current': i === 2 }]}>
+          <button type="button" class="atp-node" aria-current={i === 2 ? 'step' : undefined}>
+            <span class="atp-time">{s.time}</span>
+            <span class="atp-track">
+              <span class="atp-dot" aria-hidden="true"></span>
+              {s.gap && <span class="atp-line" aria-hidden="true"><i></i></span>}
+              {s.gap && <span class="atp-gap"><span class="atp-sr">next step after </span>{s.gap}</span>}
+            </span>
+            <span class="atp-tactic">{s.tactic}</span>
+            <span class="atp-sub">{s.rule}</span>
+            <span class="atp-sub atp-host">{s.host}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </div>
+</div>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+
+  document.querySelectorAll<HTMLElement>('[data-attack-path]').forEach((root) => {
+    if (root.dataset.mounted) return;
+    root.dataset.mounted = '1';
+    const wrap = root.querySelector<HTMLElement>('.atp-wrap')!;
+    const items = [...root.querySelectorAll('li')];
+    const nodes = [...root.querySelectorAll('button')];
+    let current = 2;
+    const show = (n: number) => {
+      current = n;
+      items.forEach((li, i) => {
+        li.classList.toggle('is-done', i < n);
+        li.classList.toggle('is-current', i === n);
+        if (i === n) nodes[i].setAttribute('aria-current', 'step');
+        else nodes[i].removeAttribute('aria-current');
+      });
+      // Keep the current step in view on a narrow frame without moving the page.
+      if (wrap.scrollWidth > wrap.clientWidth) wrap.scrollTo({ left: items[n].offsetLeft - 16 });
+    };
+    nodes.forEach((node, i) => node.addEventListener('click', () => show(i)));
+    if (!playsItself(root)) return;
+    let timer = 0;
+    whenFree(root, (free) => {
+      clearInterval(timer);
+      if (free) timer = window.setInterval(() => show((current + 1) % items.length), 1800);
+    });
+  });
+</script>
+
+<style>
+  .atp { width: 100%; height: 100%; min-height: 220px; display: flex; flex-direction: column; justify-content: center; padding: 20px 8px; box-sizing: border-box; background: #121b25; color: #e3e9ef; font: 14px/18px system-ui, sans-serif; }
+  .atp-wrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; width: 100%; max-width: 900px; align-self: center; }
+  .atp-ribbon { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); list-style: none; margin: 0; padding: 0; }
+  .atp-node { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 8px 12px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 0.12s ease, transform 0.12s ease; }
+  .atp-node:active { transform: scale(0.98); }
+  .atp-node:focus-visible { outline: 2px solid #92d5dc; outline-offset: -2px; }
+  .atp-time, .atp-host { font: 13px/18px ui-monospace, Menlo, monospace; }
+  .atp-time { color: #95a3b1; }
+  .atp-track { position: relative; display: block; height: 22px; margin: 2px 0 6px; }
+  .atp-dot { position: absolute; left: 0; top: 5px; z-index: 1; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: #121b25; border: 2px solid #33424f; transition: background-color 0.2s ease, border-color 0.2s ease; }
+  .atp-line { position: absolute; left: 12px; right: -12px; top: 10px; height: 2px; overflow: hidden; background: #1d2a37; }
+  .atp-line i { position: absolute; inset: 0; background: #4cb0bb; transform: scaleX(0); transform-origin: left; transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
+  .atp-gap { position: absolute; left: 50%; top: 1px; z-index: 1; transform: translateX(-50%); padding: 0 6px; background: #121b25; color: #95a3b1; font-size: 12px; line-height: 20px; white-space: nowrap; }
+  .atp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .atp-tactic { font-weight: 500; white-space: nowrap; }
+  .atp-sub { margin-top: 2px; color: #95a3b1; }
+  .is-done .atp-dot, .is-current .atp-dot { background: #4cb0bb; border-color: #4cb0bb; }
+  .is-done .atp-line i { transform: scaleX(1); }
+  .is-current .atp-dot { outline: 3px solid #15313a; }
+  .is-current .atp-tactic, .is-current .atp-time { color: #92d5dc; }
+  @media (hover: hover) { .atp-node:hover, .atp-node:hover .atp-gap { background: #18232f; } }
+  @media (prefers-reduced-motion: reduce) { .atp-node, .atp-dot, .atp-line i { transition: none; } }
+</style>

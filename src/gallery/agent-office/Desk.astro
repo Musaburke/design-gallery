@@ -1,0 +1,32 @@
+---
+// One worker at one desk, drawn in pixels. The desk's state decides what moves and which badge shows.
+interface Props { who: 'human' | 'robot' | 'alien' | 'cat'; shirt: string; rug: string; desk: string }
+const { who, shirt, rug, desk } = Astro.props;
+const skin = { human: '#e0ac84', robot: '#c9d1da', alien: '#7bd88f', cat: '#e8a15d' }[who];
+type R = [number, number, number, number, string];
+const heads: Record<Props['who'], R[]> = {
+  human: [[26, 6, 12, 11, skin], [25, 4, 14, 5, '#2b1d14'], [25, 4, 2, 9, '#2b1d14'], [29, 11, 2, 2, '#222'], [34, 11, 2, 2, '#222'], [31, 15, 3, 1, '#7a3a30']],
+  robot: [[31, 1, 2, 5, '#8b95a3'], [30, 0, 4, 2, '#7dffb3'], [23, 9, 2, 5, '#8b95a3'], [39, 9, 2, 5, '#8b95a3'], [25, 5, 14, 12, skin], [27, 9, 10, 5, '#1d2230'], [28, 10, 3, 3, '#7dffb3'], [33, 10, 3, 3, '#7dffb3']],
+  alien: [[28, 2, 2, 3, skin], [27, 0, 4, 3, '#ff6fae'], [35, 2, 2, 3, skin], [34, 0, 4, 3, '#ff6fae'], [25, 4, 14, 13, skin], [27, 9, 4, 4, '#222'], [34, 9, 4, 4, '#222'], [31, 15, 3, 1, '#2f6b40']],
+  cat: [[25, 2, 4, 5, skin], [35, 2, 4, 5, skin], [25, 5, 14, 12, skin], [28, 10, 3, 3, '#2e8b57'], [34, 10, 3, 3, '#2e8b57'], [31, 13, 3, 1, '#ff9fb2'], [21, 13, 4, 1, '#fff'], [40, 13, 4, 1, '#fff']],
+};
+const under: R[] = [[3, 30, 58, 24, rug], [22, 14, 20, 16, '#2b2f3a']];
+const front: R[] = [
+  [6, 30, 52, 16, desk], [8, 46, 3, 6, '#4a3320'], [53, 46, 3, 6, '#4a3320'], [21, 26, 22, 13, '#59616f'], [21, 26, 22, 2, '#7d8797'],
+  [19, 39, 26, 2, '#434a57'], [10, 33, 5, 5, '#f4f1ea'], [15, 34, 2, 3, '#f4f1ea'], [48, 24, 8, 8, '#2f7d4f'], [50, 21, 4, 4, '#3fa066'], [49, 31, 6, 5, '#a0522d'],
+];
+const draw = (list: R[]) => list.map(([x, y, width, height, fill]) => ({ x, y, width, height, fill }));
+---
+<svg class="ofc-art" viewBox="0 0 64 56" shape-rendering="crispEdges" aria-hidden="true">
+  {draw(under).map((r) => <rect {...r} />)}
+  <g class="ofc-body">
+    {draw(heads[who]).map((r) => <rect {...r} />)}
+    <rect x="21" y="17" width="22" height="13" fill={shirt} />
+    <rect class="ofc-hand" x="19" y="28" width="5" height="4" fill={skin} />
+    <rect class="ofc-hand ofc-r" x="40" y="28" width="5" height="4" fill={skin} />
+  </g>
+  {draw(front).map((r) => <rect {...r} />)}
+  <rect class="ofc-glow" x="30" y="31" width="4" height="3" fill={shirt} />
+  <g class="ofc-done" shape-rendering="auto"><circle cx="53" cy="9" r="8" fill="#22c55e" stroke="#fff" stroke-width="1.5" /><path d="M49 9.5l3 3 5-6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" /></g>
+  <g class="ofc-blocked" shape-rendering="auto"><circle cx="53" cy="9" r="8" fill="#ef4444" stroke="#fff" stroke-width="1.5" /><rect x="52" y="4.5" width="2" height="6" fill="#fff" /><rect x="52" y="12" width="2" height="2" fill="#fff" /></g>
+</svg>

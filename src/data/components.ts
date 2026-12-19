@@ -18,8 +18,8 @@ export interface GroupInfo {
 export const groups: GroupInfo[] = [
   { group: 'Backgrounds', slug: 'backgrounds', heading: 'Backgrounds', line: 'Living fields that sit behind everything else on a page, or hold the middle of it.', feature: 'starfield' },
   { group: 'Motion', slug: 'motion', heading: 'Motion and effects', line: 'Effects that play once, run on a loop, follow the cursor or follow the scroll, and sound that sets the mood.', feature: 'liquid-orb' },
-  { group: 'Navigation', slug: 'navigation', heading: 'Navigation', line: 'Ways around a site, from the first menu to the last link, through a long page told in sections, down a timeline and on a dive.', feature: 'drawer-nav' },
-  { group: 'Sections', slug: 'sections', heading: 'Page sections', line: 'Reviews that slide past, answers that open in place, project sections on colour, a spot-the-fake quiz, a support chat, a figure whose labels explain themselves, a list that swaps screenshots, a score ring, messages in flight and a thing taken apart into layers.', feature: 'reviews-marquee' },
+  { group: 'Navigation', slug: 'navigation', heading: 'Navigation', line: 'Ways around a site, from the first menu to the last link, through a long page told in sections, down a timeline, on a dive and along the steps of an incident.', feature: 'drawer-nav' },
+  { group: 'Sections', slug: 'sections', heading: 'Page sections', line: 'Reviews that slide past, answers that open in place, project sections on colour, a spot-the-fake quiz, a support chat, a figure whose labels explain themselves, a list that swaps screenshots, a score ring, messages in flight, a thing taken apart into layers and an incident mapped as it spread.', feature: 'reviews-marquee' },
   { group: 'Surfaces', slug: 'surfaces', heading: 'Surfaces', line: 'Materials for panels and cards: frosted glass, a liquid glass lens and a window for screenshots.', feature: 'glass-card' },
 ];
 
@@ -396,6 +396,33 @@ export const components: GalleryComponent[] = [
     entry: 'SpreadMap.astro',
     files: ['gallery/spread-map/SpreadMap.astro'],
     ground: '#121b25',
+  },
+  {
+    slug: 'attack-path',
+    name: 'Attack path',
+    group: 'Navigation',
+    blurb: 'An incident as one ribbon of steps, each with its time, what happened and where. Press a step and the line fills up to it.',
+    entry: 'AttackPath.astro',
+    files: ['gallery/attack-path/AttackPath.astro', 'lib/preview.ts'],
+    ground: '#121b25',
+  },
+  {
+    slug: 'agent-office',
+    name: 'Agent office',
+    group: 'Motion',
+    blurb: 'A pixel office for running jobs, one desk each. Working desks type, finished ones get a tick and stuck ones ask for you. Press a desk to move its job on.',
+    entry: 'AgentOffice.astro',
+    files: ['gallery/agent-office/AgentOffice.astro', 'gallery/agent-office/Desk.astro', 'lib/preview.ts'],
+    ground: '#ffb347',
+  },
+  {
+    slug: 'note-planets',
+    name: 'Note planets',
+    group: 'Backgrounds',
+    blurb: 'A folder of notes as a solar system: a planet for each folder, a moon for each note and a sun in the middle. The cursor tilts the view.',
+    entry: 'NotePlanets.astro',
+    files: ['gallery/note-planets/NotePlanets.astro', 'gallery/note-planets/planets.ts', 'lib/stage.ts'],
+    ground: '#07070f',
   },
 ];
 

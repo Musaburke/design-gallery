@@ -1,0 +1,24 @@
+---
+// A notes folder drawn as a solar system: a sun for the home note, a planet per folder and a moon per note.
+---
+<div class="npl">
+  <canvas data-note-planets role="img" aria-label="Notes drawn as planets and moons circling a sun"></canvas>
+</div>
+
+<style>
+  .npl { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #171232 0%, #07070f 70%); }
+  .npl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLCanvasElement>('[data-note-planets]').forEach((canvas) => {
+    if (canvas.dataset.mounted) return;
+    canvas.dataset.mounted = '1';
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      io.disconnect();
+      import('./planets').then((m) => m.mountPlanets(canvas));
+    }, { rootMargin: '200px' });
+    io.observe(canvas);
+  });
+</script>
