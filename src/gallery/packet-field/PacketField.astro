@@ -1,0 +1,19 @@
+---
+// Traffic across a faint network: routes drift very slowly and small packets keep travelling along them.
+// Fills its parent; any number per page.
+---
+<div class="pkf" data-packet-field aria-hidden="true"><canvas></canvas></div>
+
+<style>
+  .pkf { position: absolute; inset: 0; min-height: inherit; background: #bfb7aa; pointer-events: none; }
+  .pkf canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+
+<script>
+  import { mountField } from './field';
+  document.querySelectorAll<HTMLElement>('[data-packet-field]').forEach((el) => {
+    if (el.dataset.mounted) return;
+    el.dataset.mounted = '1';
+    mountField(el.querySelector('canvas')!);
+  });
+</script>

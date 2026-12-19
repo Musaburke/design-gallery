@@ -1,0 +1,105 @@
+---
+// An incident drawn as it spread: one lane per machine, a true time axis, every event as a tick.
+// Faint ticks are ordinary traffic, teal ticks are evidence. The path arrives step by step.
+// Every name and time here is made up.
+const lanes = [
+  { id: 'out', name: 'Outside', note: '203.0.113.7' },
+  { id: 'ws', name: 'laptop-04', note: 'Workstation' },
+  { id: 'files', name: 'files-01', note: 'Server' },
+  { id: 'db', name: 'db-01', note: 'Server' },
+];
+const steps = [
+  { lane: 'out', at: 8, label: 'Password spray', time: '09:06' },
+  { lane: 'ws', at: 27, label: 'New login', time: '09:21' },
+  { lane: 'files', at: 50, label: 'Moved sideways', time: '09:39' },
+  { lane: 'db', at: 72, label: 'Added an admin', time: '09:56' },
+  { lane: 'out', at: 92, label: 'Data sent out', time: '10:12' },
+];
+const LANE = 60;
+const H = lanes.length * LANE;
+const y = (id: string) => lanes.findIndex((l) => l.id === id) * LANE + LANE / 2;
+const x = (pc: number) => pc * 10;
+const paths = steps.slice(1).map((b, i) => {
+  const a = steps[i];
+  const m = (x(a.at) + x(b.at)) / 2;
+  return { d: `M${x(a.at)} ${y(a.lane)} C${m} ${y(a.lane)} ${m} ${y(b.lane)} ${x(b.at)} ${y(b.lane)}`, out: b.lane === 'out' };
+});
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const ticks = lanes.flatMap((l) => Array.from({ length: l.id === 'out' ? 8 : 34 }, () => ({ x: rnd() * 1000, y: y(l.id) })));
+const hot = steps.flatMap((s) => [-3.4, -2.6, 3.2].map((d) => ({ x: x(s.at + d), y: y(s.lane) })));
+---
+<div class="spm" data-spread-map>
+  <figure class="spm-map">
+    <figcaption class="spm-vh">
+      An attack moving across machines. {steps.map((s, i) => `Step ${i + 1}: ${s.label} at ${s.time}.`).join(' ')}
+    </figcaption>
+    <ul class="spm-lanes" aria-hidden="true">
+      {lanes.map((l) => <li><b>{l.name}</b><span>{l.note}</span></li>)}
+    </ul>
+    <div class="spm-plot">
+      <svg viewBox={`0 0 1000 ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        {lanes.map((_, i) => i % 2 === 1 && <rect class="spm-band" x="0" y={i * LANE} width="1000" height={LANE} />)}
+        {ticks.map((t) => <line class="spm-tick" x1={t.x} x2={t.x} y1={t.y - 7} y2={t.y + 7} />)}
+        {paths.map((p, i) => <path class:list={['spm-path', { 'is-out': p.out }]} d={p.d} pathLength="1" style={`--d:${i + 1}`} />)}
+        {hot.map((t) => <line class="spm-tick spm-hot" x1={t.x} x2={t.x} y1={t.y - 9} y2={t.y + 9} />)}
+      </svg>
+      {steps.map((s, i) => (
+        <button type="button" class="spm-node" data-step={i} aria-pressed="false" style={`left:${s.at}%;top:${y(s.lane)}px;--d:${i}`}>
+          <span class="spm-dot">{i + 1}</span><span class="spm-sr">{s.label}, {s.time}</span>
+        </button>
+      ))}
+    </div>
+  </figure>
+  <p class="spm-read" data-read aria-live="polite" data-rest="Press a step to read it.">Press a step to read it.</p>
+  <ol hidden data-lines>
+    {steps.map((s, i) => <li>Step {i + 1}: {s.label} on {lanes.find((l) => l.id === s.lane)!.name} at {s.time}</li>)}
+  </ol>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-spread-map]').forEach((root) => {
+    if (root.dataset.mounted) return;
+    root.dataset.mounted = '1';
+    const nodes = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const lines = [...root.querySelectorAll('[data-lines] li')];
+    const read = root.querySelector<HTMLElement>('[data-read]')!;
+    nodes.forEach((node, i) => node.addEventListener('click', () => {
+      const on = node.getAttribute('aria-pressed') !== 'true';
+      nodes.forEach((n) => n.setAttribute('aria-pressed', String(on && n === node)));
+      read.textContent = on ? lines[i].textContent!.trim() : read.dataset.rest!;
+    }));
+    // The path draws once each time the map comes into view.
+    new IntersectionObserver(([e]) => root.classList.toggle('is-in', !!e?.isIntersecting), { threshold: 0.2 }).observe(root);
+  });
+</script>
+
+<style>
+  .spm { container-type: inline-size; width: 100%; height: 100%; min-height: 320px; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 20px; box-sizing: border-box; background: #121b25; color: #e3e9ef; }
+  .spm-map { display: grid; grid-template-columns: 108px minmax(0, 1fr); margin: 0; width: 100%; max-width: 860px; align-self: center; }
+  .spm-vh, .spm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .spm-lanes { list-style: none; margin: 0; padding: 0; }
+  .spm-lanes li { height: 60px; display: flex; flex-direction: column; justify-content: center; font-size: 13px; line-height: 18px; }
+  .spm-lanes span { color: #95a3b1; }
+  .spm-plot { position: relative; height: 240px; margin-right: 14px; }
+  .spm-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .spm-plot svg * { vector-effect: non-scaling-stroke; }
+  .spm-band { fill: #fff; opacity: 0.025; }
+  .spm-tick { stroke: #3d4d5d; stroke-width: 1.5; }
+  .spm-hot { stroke: #4cb0bb; stroke-width: 2; }
+  .spm-path { fill: none; stroke: #4cb0bb; stroke-width: 2; opacity: 0; transition: opacity 0.7s ease calc(var(--d) * 0.22s); }
+  .spm-path.is-out { stroke: #e07d69; }
+  .spm-node { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; border-radius: 50%; opacity: 0; transition: opacity 0.6s ease calc(var(--d) * 0.22s); }
+  .spm-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #4cb0bb; color: #062026; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 0 0 4px #121b25; transition: transform 0.24s ease; }
+  .spm-node:hover .spm-dot, .spm-node[aria-pressed='true'] .spm-dot { transform: scale(1.18); }
+  .spm-node[aria-pressed='true'] .spm-dot { background: #92d5dc; }
+  .spm-node:focus-visible { outline: 2px solid #92d5dc; outline-offset: -4px; }
+  .spm:global(.is-in) .spm-path { opacity: 0.9; }
+  .spm:global(.is-in) .spm-node { opacity: 1; }
+  .spm-read { margin: 0; text-align: center; font-size: 14px; color: #92d5dc; min-height: 2.8em; }
+  @container (max-width: 420px) {
+    .spm-map { grid-template-columns: 76px minmax(0, 1fr); }
+    .spm-lanes span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spm-path, .spm-node, .spm-dot { transition: none; } }
+</style>

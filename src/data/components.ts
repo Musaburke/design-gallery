@@ -379,6 +379,24 @@ export const components: GalleryComponent[] = [
     ground: '#1c1c1c',
     tall: true,
   },
+  {
+    slug: 'packet-field',
+    name: 'Packet field',
+    group: 'Backgrounds',
+    blurb: 'A faint network that drifts very slowly while small packets keep hopping along its routes, a few at a time.',
+    entry: 'PacketField.astro',
+    files: ['gallery/packet-field/PacketField.astro', 'gallery/packet-field/field.ts'],
+    ground: '#bfb7aa',
+  },
+  {
+    slug: 'spread-map',
+    name: 'Spread map',
+    group: 'Sections',
+    blurb: 'An incident drawn as it spread: one lane per machine, every event a tick, and the path arriving step by step. Press a step to read it.',
+    entry: 'SpreadMap.astro',
+    files: ['gallery/spread-map/SpreadMap.astro'],
+    ground: '#121b25',
+  },
 ];
 
 export const bySlug = (slug: string) => components.find((c) => c.slug === slug);
