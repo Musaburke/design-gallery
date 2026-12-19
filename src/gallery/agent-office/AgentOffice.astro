@@ -1,0 +1,80 @@
+---
+// A pixel office for running agents: one desk per job. Working desks type, finished ones get a tick,
+// stuck ones ask for you. Press a desk to move its job on. Every job here is made up.
+import Desk from './Desk.astro';
+const desks = [
+  { who: 'human', shirt: '#4da3ff', rug: '#b5533c', desk: '#c58b55', task: 'Sort the inbox', state: 'running' },
+  { who: 'robot', shirt: '#ff7a59', rug: '#3f7cac', desk: '#e8e2d0', task: 'Run the tests', state: 'done' },
+  { who: 'alien', shirt: '#c084fc', rug: '#5a9367', desk: '#3f4757', task: 'Draft the report', state: 'running' },
+  { who: 'cat', shirt: '#ffd166', rug: '#8e5aa8', desk: '#c58b55', task: 'Book the room', state: 'blocked' },
+] as const;
+const label = { running: 'Working', done: 'Done', blocked: 'Needs you' };
+---
+<div class="ofc" data-office>
+  <ul class="ofc-floor">
+    {desks.map((d, i) => (
+      <li>
+        <button type="button" class="ofc-desk" data-state={d.state}>
+          <span class="ofc-name"><b>{i + 1}</b>{d.task}</span>
+          <Desk who={d.who} shirt={d.shirt} rug={d.rug} desk={d.desk} />
+          <span class="ofc-state">{label[d.state]}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  import { playsItself, whenFree } from '../../lib/preview';
+
+  const next: Record<string, string> = { running: 'done', done: 'blocked', blocked: 'running' };
+  const label: Record<string, string> = { running: 'Working', done: 'Done', blocked: 'Needs you' };
+  document.querySelectorAll<HTMLElement>('[data-office]').forEach((root) => {
+    if (root.dataset.mounted) return;
+    root.dataset.mounted = '1';
+    const desks = [...root.querySelectorAll<HTMLButtonElement>('.ofc-desk')];
+    const move = (desk: HTMLElement) => {
+      desk.dataset.state = next[desk.dataset.state!];
+      desk.querySelector('.ofc-state')!.textContent = label[desk.dataset.state!];
+    };
+    desks.forEach((desk) => desk.addEventListener('click', () => move(desk)));
+    // Typing only runs while the office is on screen.
+    new IntersectionObserver(([e]) => root.classList.toggle('is-in', !!e?.isIntersecting)).observe(root);
+    if (!playsItself(root)) return;
+    let timer = 0, turn = 0;
+    whenFree(root, (free) => {
+      clearInterval(timer);
+      if (free) timer = window.setInterval(() => move(desks[turn++ % desks.length]), 1600);
+    });
+  });
+</script>
+
+<style>
+  .ofc { container-type: size; width: 100%; height: 100%; display: grid; place-items: center; padding: 14px; box-sizing: border-box; background: #ffb347; font: 500 13px/1.3 system-ui, sans-serif; }
+  .ofc-floor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 420px; list-style: none; margin: 0; padding: 0; }
+  .ofc-desk { display: grid; justify-items: center; gap: 4px; width: 100%; height: 100%; padding: 8px; border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 10px; background: rgba(255, 255, 255, 0.28); color: #2a1a05; font: inherit; cursor: pointer; transition: transform 0.12s ease, background-color 0.2s ease; }
+  .ofc-desk:active { transform: scale(0.98); }
+  .ofc-desk:focus-visible { outline: 3px solid #2a1a05; outline-offset: 1px; }
+  .ofc-desk[data-state='done'] { border-color: #166534; background: rgba(34, 197, 94, 0.25); }
+  .ofc-desk[data-state='blocked'] { border-color: #b91c1c; }
+  .ofc-name { display: flex; align-items: center; gap: 6px; text-align: center; }
+  .ofc-name b { padding: 1px 6px; border-radius: 5px; background: #2a1a05; color: #fff; font-size: 12px; }
+  .ofc-desk :global(.ofc-art) { width: 100%; max-width: 150px; height: auto; image-rendering: pixelated; }
+  .ofc-state { font-size: 12px; }
+  .ofc-desk :global(.ofc-done), .ofc-desk :global(.ofc-blocked) { display: none; }
+  .ofc-desk[data-state='done'] :global(.ofc-done), .ofc-desk[data-state='blocked'] :global(.ofc-blocked) { display: inline; }
+  .ofc:global(.is-in) .ofc-desk[data-state='running'] :global(.ofc-body) { animation: ofc-bob 0.5s steps(2) infinite; }
+  .ofc:global(.is-in) .ofc-desk[data-state='running'] :global(.ofc-hand) { animation: ofc-bob 0.25s steps(2) infinite; }
+  .ofc:global(.is-in) .ofc-desk[data-state='running'] :global(.ofc-r) { animation-delay: 0.125s; }
+  .ofc:global(.is-in) .ofc-desk[data-state='running'] :global(.ofc-glow) { animation: ofc-glow 1s steps(2) infinite; }
+  @keyframes -global-ofc-bob { 50% { transform: translateY(1.5px); } }
+  @keyframes -global-ofc-glow { 50% { opacity: 0.35; } }
+  @container (min-width: 700px) or (max-height: 420px) { .ofc-floor { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 860px; } }
+  @container (max-width: 460px) and (max-height: 420px) {
+    .ofc-floor { gap: 5px; }
+    .ofc-desk { grid-template-rows: 1fr auto auto; padding: 5px 2px; font-size: 11px; }
+    .ofc-name { flex-direction: column; gap: 3px; }
+    .ofc-state { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ofc :global(*) { animation: none !important; transition: none; } }
+</style>
